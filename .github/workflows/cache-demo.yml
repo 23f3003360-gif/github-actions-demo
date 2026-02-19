@@ -1,0 +1,48 @@
+name: Cache Demo Workflow
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:  # Allows manual trigger
+
+jobs:
+  cache-example:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      # This step primes the cache with the specific key
+      - name: Setup cache with prime key cache-5a543e9
+        id: prime-cache-5a543e9
+        uses: actions/cache@v4
+        with:
+          path: ~/test-cache-directory
+          key: cache-5a543e9
+      
+      # This step shows whether we got a cache hit or miss
+      - name: prime-cache-5a543e9
+        run: |
+          if [ "${{ steps.prime-cache-5a543e9.outputs.cache-hit }}" == "true" ]; then
+            echo "✅ CACHE HIT! The cache with key 'cache-5a543e9' was found and restored."
+          else
+            echo "❌ CACHE MISS! No cache found with key 'cache-5a543e9'. A new one will be created."
+          fi
+      
+      # Create a dummy file to demonstrate caching
+      - name: Create cache content
+        if: steps.prime-cache-5a543e9.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/test-cache-directory
+          echo "This is cached data from run ${{ github.run_id }}" > ~/test-cache-directory/data.txt
+          echo "📝 Created new cache content"
+      
+      # Verify the content exists
+      - name: Verify cache content
+        run: |
+          if [ -f ~/test-cache-directory/data.txt ]; then
+            echo "📄 Cache content: $(cat ~/test-cache-directory/data.txt)"
+          else
+            echo "ℹ️ No cache content yet - first run"
+          fi
